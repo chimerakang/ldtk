@@ -120,11 +120,19 @@
 			dirs.add(cur);
 		});
 	}
+	var fsListeners = []; // (event:"write"|"delete"|"rename", path, extra) — adapter 掛載點
+
+	function notifyFS(event, p, extra) {
+		fsListeners.forEach(function (l) {
+			try { l(event, p, extra); } catch (e) { console.error("[shim] fs listener:", e); }
+		});
+	}
 	function writeFile(p, data) {
 		p = normPath(p);
 		mkdirs(parentOf(p));
 		files.set(p, toBytes(data));
 		mtimes.set(p, Date.now());
+		notifyFS("write", p);
 		watchers.forEach(function (w) {
 			if (w.path === p)
 				setTimeout(function () { try { w.cb("change", p.split("/").pop()); } catch (e) { console.error(e); } }, 0);
@@ -180,7 +188,7 @@
 		copyFileSync: function (src, dst) { writeFile(dst, fsShim.readFileSync(src)); },
 		renameSync: function (a, b) {
 			a = normPath(a); b = normPath(b);
-			if (files.has(a)) { files.set(b, files.get(a)); mtimes.set(b, Date.now()); files.delete(a); return; }
+			if (files.has(a)) { files.set(b, files.get(a)); mtimes.set(b, Date.now()); files.delete(a); notifyFS("rename", a, b); return; }
 			if (dirs.has(a)) {
 				Array.from(dirs).forEach(function (d) {
 					if (d === a || d.startsWith(a + "/")) { dirs.delete(d); dirs.add(b + d.substring(a.length)); }
@@ -196,6 +204,7 @@
 			p = normPath(p);
 			if (!files.has(p)) throw enoent(p);
 			files.delete(p); mtimes.delete(p);
+			notifyFS("delete", p);
 		},
 		mkdirSync: function (p, opts) { mkdirs(p); },
 		rmdirSync: function (p, opts) {
@@ -330,7 +339,9 @@
 		getPixelRatio: function () { return window.devicePixelRatio || 1; },
 		getRawArgs: function () { return []; },
 		getAppResourceDir: function () { return "/appRes"; },
-		getExeDir: function () { return "/app"; },
+		// 注意：LDtk 的 isInAppDir 以 FilePath.fromFile(exeDir).directory 當前綴，
+		// 太淺的路徑（如 "/app"）會退化成 "/" 而吞掉所有路徑。
+		getExeDir: function () { return "/opt/ldtk/bin"; },
 		getLogDir: function () { return "/userData/logs"; },
 		getUserDataDir: function () { return "/userData"; },
 		isFullScreen: function () { return document.fullscreenElement != null; },
@@ -467,7 +478,7 @@
 	window.Buffer = ShimBuffer;
 
 	// ------------------------------------------- fixture preload + boot glue
-	window.__shimFS = { files: files, dirs: dirs, writeFile: writeFile, mkdirs: mkdirs };
+	window.__shimFS = { files: files, dirs: dirs, writeFile: writeFile, mkdirs: mkdirs, listeners: fsListeners };
 
 	// Preload a list of {url, path} entries into the memory FS, then run cb.
 	window.__shimPreload = function (entries, cb) {

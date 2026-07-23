@@ -5,6 +5,8 @@
 
 	<!-- Platform shim MUST load before anything that calls require() -->
 	<script type="text/javascript" src="shim.js"></script>
+	<!-- Andvari Workspace 後端（?project=&workspace=&token= 時啟用） -->
+	<script type="text/javascript" src="shim-workspace.js"></script>
 
 	<!-- Vendored browser builds of LDtk's npm deps -->
 	<script type="text/javascript" src="vendor/pako.min.js"></script>
@@ -40,17 +42,31 @@
 	<script type="text/javascript">
 	(function(){
 		var SAMPLE = "Typical_TopDown_example";
+		var FALLBACK = "/appRes/samples/"+SAMPLE+".ldtk";
 
-		// Pre-seed settings so the fixture project auto-opens on boot
-		window.__shimFS.writeFile("/userData/settings/settings.cfg", JSON.stringify({
-			openLastProject: true,
-			lastProject: { filePath: "/appRes/samples/"+SAMPLE+".ldtk", levelUid: 0 }
-		}));
-
-		window.__shimPreload(window.__FIXTURES, function(){
+		function seedSettings(projectFile){
+			window.__shimFS.writeFile("/userData/settings/settings.cfg", JSON.stringify({
+				openLastProject: true,
+				lastProject: { filePath: projectFile, levelUid: 0 }
+			}));
+		}
+		function boot(){
 			var s = document.createElement("script");
 			s.src = "../app/assets/js/renderer.js";
 			document.body.appendChild(s);
+		}
+
+		window.__shimPreload(window.__FIXTURES, function(){
+			if (window.__workspaceLoad) {
+				// Andvari workspace 模式：先載入伺服器端檔案再啟動。
+				window.__workspaceLoad().then(function(projectFile){
+					seedSettings(projectFile || FALLBACK);
+					boot();
+				});
+			} else {
+				seedSettings(FALLBACK);
+				boot();
+			}
 		});
 	})();
 	</script>
