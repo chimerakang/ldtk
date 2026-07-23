@@ -1,0 +1,19 @@
+{
+  "name": "browser-poc",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "codemirror": "^5.65.21",
+    "pako": "^2.2.0",
+    "simple-color-picker": "^1.0.5",
+    "sortablejs": "1.15"
+  }
+}

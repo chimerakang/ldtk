@@ -1,0 +1,94 @@
+<html>
+<head>
+	<meta charset="utf-8"/>
+	<title>LDtk browser PoC (andvari#16)</title>
+
+	<!-- Platform shim MUST load before anything that calls require() -->
+	<script type="text/javascript" src="shim.js"></script>
+
+	<!-- Vendored browser builds of LDtk's npm deps -->
+	<script type="text/javascript" src="vendor/pako.min.js"></script>
+	<script type="text/javascript" src="vendor/Sortable.min.js"></script>
+	<script type="text/javascript" src="vendor/simple-color-picker.iife.js"></script>
+	<script type="text/javascript" src="vendor/codemirror.js"></script>
+	<script type="text/javascript" src="vendor/closetag.js"></script>
+	<script type="text/javascript" src="vendor/closebrackets.js"></script>
+
+	<script type="text/javascript" src="../app/assets/js/jquery.min.js"></script>
+	<script type="text/javascript" src="../app/assets/js/marked.min.js"></script>
+
+	<!-- Stylesheets (same as app.html) -->
+	<link rel="stylesheet" href="../app/assets/css/app.min.css"/>
+	<link rel="stylesheet" href="../app/assets/css/codemirror/codemirror.css"/>
+	<link rel="stylesheet" href="../app/assets/css/codemirror/lucario.css"/>
+</head>
+
+<body>
+
+	<!-- App HTML components -->
+	<div id="debug"></div>
+
+	<div id="miniNotif"></div>
+	<div id="updateInstall"></div>
+	<div id="clicktrap"></div>
+
+	<canvas id="webgl"></canvas>
+	<div id="page"></div>
+
+	<!-- Fixture preload, then app boot -->
+	<script type="text/javascript" src="fixtures.js"></script>
+	<script type="text/javascript">
+	(function(){
+		var SAMPLE = "Typical_TopDown_example";
+
+		// Pre-seed settings so the fixture project auto-opens on boot
+		window.__shimFS.writeFile("/userData/settings/settings.cfg", JSON.stringify({
+			openLastProject: true,
+			lastProject: { filePath: "/appRes/samples/"+SAMPLE+".ldtk", levelUid: 0 }
+		}));
+
+		window.__shimPreload(window.__FIXTURES, function(){
+			var s = document.createElement("script");
+			s.src = "../app/assets/js/renderer.js";
+			document.body.appendChild(s);
+		});
+	})();
+	</script>
+
+	<!-- Element templates -->
+	<xml id="notification">
+		<div class="notification">
+			<div class="content"></div>
+		</div>
+	</xml>
+	<div id="notificationList"></div>
+
+	<xml id="tip">
+		<div class="tip">
+			<div class="content">
+				<div class="text"></div>
+				<div class="keys"></div>
+			</div>
+		</div>
+	</xml>
+
+	<xml id="progressBar">
+		<div class="progressBar">
+			<div class="label"></div>
+			<div class="barWrapper">
+				<div class="bar"></div>
+			</div>
+		</div>
+	</xml>
+
+	<xml id="window">
+		<div class="window">
+			<div class="mask"></div>
+			<div class="wrapper">
+				<div class="content"></div>
+			</div>
+		</div>
+	</xml>
+
+</body>
+</html>
